@@ -1,0 +1,352 @@
+{
+  "schema_version": 1,
+  "upstream_revision": "f160496331400abac4ce0a4bec87669632dbac2f",
+  "requirements": [
+    {
+      "id": "TH-01",
+      "journey": "Operator prepares the capability",
+      "action": "preflight and fixture setup",
+      "expected": "Selected upstream revision is verified; runtime caller is not a superuser and has only intended enrollment/user/stage permissions.",
+      "forbidden": "No use of retained fixtures or bootstrap credentials in an employee context.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_authorization.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "packaging",
+      "owner": "Yubico handoff",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Native tests generate credential proofs; fresh-server checks use real license validation.",
+      "native_command": null,
+      "handoff_command": "python3 setup.py attach --server SERVER_CONTAINER --port HOST_PORT; node fixtures.mjs test-rollback; node fixtures.mjs create"
+    },
+    {
+      "id": "TH-02",
+      "journey": "Integration enrolls for a permitted employee",
+      "action": "begin, browser creation, complete",
+      "expected": "Real registration verification creates a device for the intended user.",
+      "forbidden": "No direct database credential insertion or fabricated API success.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_api.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "browser",
+      "owner": "Yubico handoff",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Real API verification, authorization, persistence and session; virtual browser authenticator for browser cases. No vendor services.",
+      "native_command": null,
+      "handoff_command": "node browser.mjs browser"
+    },
+    {
+      "id": "TH-03",
+      "journey": "Employee signs in",
+      "action": "fresh browser login",
+      "expected": "A newly created browser context signs in as the exact target user after a signed WebAuthn response.",
+      "forbidden": "No inherited admin session, self-enrollment fallback or password substitute.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/stages/authenticator_validate/tests/test_webauthn.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "browser",
+      "owner": "Yubico handoff",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Real API verification, authorization, persistence and session; virtual browser authenticator for browser cases. No vendor services.",
+      "native_command": null,
+      "handoff_command": "node browser.mjs browser"
+    },
+    {
+      "id": "TH-04",
+      "journey": "Caller lacks authority for another employee",
+      "action": "begin denied target",
+      "expected": "Request is denied and cannot issue a credential for the denied target.",
+      "forbidden": "No broadening permissions to make the test pass.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_authorization.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "browser",
+      "owner": "Yubico handoff",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Real API verification, authorization, persistence and session; virtual browser authenticator for browser cases. No vendor services.",
+      "native_command": null,
+      "handoff_command": "node browser.mjs browser"
+    },
+    {
+      "id": "TH-05",
+      "journey": "Integration repeats a completed request",
+      "action": "repeat identical completion",
+      "expected": "Identical completion replay returns the same enrollment/device; this does not simulate response loss or process restart.",
+      "forbidden": "No second device or new credential ceremony.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_api.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "browser",
+      "owner": "Yubico handoff",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Real API verification, authorization, persistence and session; virtual browser authenticator for browser cases. No vendor services.",
+      "native_command": null,
+      "handoff_command": "node browser.mjs browser",
+      "gap": "Response-loss/restart recovery is not covered by successful completion replay."
+    },
+    {
+      "id": "TH-06",
+      "journey": "Independent requests complete out of order",
+      "action": "cross-submit, then complete correct responses",
+      "expected": "A response for B cannot complete A; valid A/B completion and retry retain separate associations.",
+      "forbidden": "No challenge or attempt association swap. Browser coverage is same-user only; cross-user isolation and concurrency require native results.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_concurrency.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "native-and-browser",
+      "owner": "authentik behavior; Yubico integration evidence",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Real API verification, authorization, persistence and session; virtual browser authenticator for browser cases. No vendor services.",
+      "native_command": "uv run python manage.py test authentik.enterprise.stages.webauthn_enrollment.tests.test_concurrency authentik.enterprise.stages.webauthn_enrollment.tests.test_api.TestWebAuthnEnrollment.test_cross_user_responses_cannot_swap_enrollment_ownership",
+      "handoff_command": "node browser.mjs browser",
+      "native_tests": [
+        "test_cross_user_responses_cannot_swap_enrollment_ownership (test_api.py)",
+        "test_concurrency.py (transactional cases)"
+      ]
+    },
+    {
+      "id": "TH-07",
+      "journey": "Operator cancels an attempt",
+      "action": "cancel then attempt completion",
+      "expected": "Cancelled attempt cannot create a credential; independent attempt remains usable.",
+      "forbidden": "No cancelled credential resurrected by replay.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_lifecycle.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "native-and-browser",
+      "owner": "authentik behavior; Yubico integration evidence",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Real API verification, authorization, persistence and session; virtual browser authenticator for browser cases. No vendor services.",
+      "native_command": "uv run python manage.py test authentik.enterprise.stages.webauthn_enrollment.tests.test_lifecycle",
+      "handoff_command": "node browser.mjs browser"
+    },
+    {
+      "id": "TH-08",
+      "journey": "Instance lacks an Enterprise license",
+      "action": "begin without license",
+      "expected": "Real runtime rejects issuance and persists no attempt; authorized inspection remains possible.",
+      "forbidden": "No running-server license bypass or synthetic license.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/api.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "fresh-server",
+      "owner": "Yubico handoff",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Native tests generate credential proofs; fresh-server checks use real license validation.",
+      "native_command": null,
+      "handoff_command": "node license-negative.mjs"
+    },
+    {
+      "id": "TH-09",
+      "journey": "Authority changes while enrollment is pending",
+      "action": "superuser promotion or grant removal before complete",
+      "expected": "Completion obeys current authority, including the superuser target guard.",
+      "forbidden": "No elevation through a previously issued challenge.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_authorization.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "native",
+      "owner": "authentik behavior; Yubico integration evidence",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Native tests generate credential proofs; fresh-server checks use real license validation.",
+      "native_command": "uv run python manage.py test authentik.enterprise.stages.webauthn_enrollment.tests.test_authorization",
+      "handoff_command": null
+    },
+    {
+      "id": "TH-10",
+      "journey": "Credential proof or policy is invalid",
+      "action": "wrong challenge/RP/origin or unmet UV/algorithm/device policy",
+      "expected": "Real verifier rejects invalid proof or disallowed credential.",
+      "forbidden": "No mocked verifier or deliberately weakened policy.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_api.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "native",
+      "owner": "authentik behavior; Yubico integration evidence",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Native tests generate credential proofs; fresh-server checks use real license validation.",
+      "native_command": "uv run python manage.py test authentik.enterprise.stages.webauthn_enrollment.tests.test_api",
+      "handoff_command": null
+    },
+    {
+      "id": "TH-11",
+      "journey": "Operator upgrades an existing installation",
+      "action": "upgrade then verify old credential login and new enrollment",
+      "expected": "Existing credential login and new enrollment remain valid after the supported upgrade.",
+      "forbidden": "No claim of prototype-data compatibility or historical retention as upstream policy.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_records.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "native-gap",
+      "owner": "authentik behavior; Yubico integration evidence",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Native tests generate credential proofs; fresh-server checks use real license validation.",
+      "native_command": null,
+      "handoff_command": null,
+      "gap": "Existing-install upgrade regression needs adaptation to the Enterprise migration graph; no equivalent verified."
+    },
+    {
+      "id": "TH-12",
+      "journey": "Independent maintainer reproduces the package",
+      "action": "install, configure, run, clean up from exported folder",
+      "expected": "Independent executor completes scoped setup, login and representative failure/retry without undocumented assistance.",
+      "forbidden": "No hidden local dependencies, private SDK requirement, secret export or deletion of unowned resources.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/website/docs/add-secure-apps/flows-stages/stages/authenticator_webauthn/delegated-enrollment.mdx",
+      "source_kind": "handoff acceptance derived from user request",
+      "layer": "packaging",
+      "owner": "Yubico handoff",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Native tests generate credential proofs; fresh-server checks use real license validation.",
+      "native_command": null,
+      "handoff_command": "README.md documented attach sequence, then node fixtures.mjs cleanup"
+    },
+    {
+      "id": "TH-13",
+      "journey": "Enrollment deadline passes",
+      "action": "submit expired or cancelled proof",
+      "expected": "No device persists for expired/cancelled attempts.",
+      "forbidden": "No broadened authority, unauthorized device creation or credential deletion.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_api.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "native",
+      "owner": "authentik",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Native tests generate credential proofs; fresh-server checks use real license validation.",
+      "native_command": "uv run python manage.py test authentik.enterprise.stages.webauthn_enrollment.tests.test_api",
+      "handoff_command": null,
+      "native_tests": [
+        "test_expired_or_cancelled_ceremony_cannot_persist_a_device"
+      ]
+    },
+    {
+      "id": "TH-14",
+      "journey": "Another operator inspects or cancels",
+      "action": "inspect/cancel/complete as a different issuer",
+      "expected": "Authorized operator can inspect/cancel but cannot complete another issuer attempt unless superuser.",
+      "forbidden": "No broadened authority, unauthorized device creation or credential deletion.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_authorization.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "native",
+      "owner": "authentik",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Native tests generate credential proofs; fresh-server checks use real license validation.",
+      "native_command": "uv run python manage.py test authentik.enterprise.stages.webauthn_enrollment.tests.test_authorization",
+      "handoff_command": null,
+      "native_tests": [
+        "test_operator_and_connector_can_inspect_cancel_but_not_complete_another_attempt"
+      ]
+    },
+    {
+      "id": "TH-15",
+      "journey": "Worker cleans unfinished records",
+      "action": "run canonical retention cleanup",
+      "expected": "Unfinished records follow deadline plus 30-day retention; completed records and credentials are preserved.",
+      "forbidden": "No broadened authority, unauthorized device creation or credential deletion.",
+      "source": "https://github.com/goauthentik/authentik/blob/f160496331400abac4ce0a4bec87669632dbac2f/authentik/enterprise/stages/webauthn_enrollment/tests/test_lifecycle.py",
+      "source_kind": "upstream behavior/test reference",
+      "layer": "native",
+      "owner": "authentik",
+      "actors": [
+        "bootstrap operator (fixture setup only)",
+        "scoped integration service account",
+        "target employee",
+        "denied employee"
+      ],
+      "preconditions": "Pinned upstream implementation; isolated test target. Runtime browser tests require a valid instance license; native tests use their normal test fixtures.",
+      "simulation_boundary": "Native tests generate credential proofs; fresh-server checks use real license validation.",
+      "native_command": "uv run python manage.py test authentik.enterprise.stages.webauthn_enrollment.tests.test_lifecycle",
+      "handoff_command": null,
+      "native_tests": [
+        "test_completed_result_is_kept_after_retention_window",
+        "test_pending_and_cancelled_records_remain_until_retention_ends"
+      ]
+    },
+    {
+      "id": "TH-PHYSICAL-01",
+      "journey": "Operator enrolls a dedicated test YubiKey; employee signs in",
+      "action": "prepare, browser key creation, API completion, fresh browser sign-in; login-only retry",
+      "expected": "One credential is enrolled for the intended user; a fresh session sends one signed assertion and authenticates as that user. Physical and virtual fixtures remain separate.",
+      "forbidden": "No reset, PIN setup/change, credential deletion, everyday-key use, silent virtual fallback or repeated preparation that replaces existing state.",
+      "source": "README.md#run-the-yubikey-uat",
+      "source_kind": "handoff acceptance requirement",
+      "layer": "physical browser",
+      "owner": "Yubico handoff",
+      "preconditions": "Configured licensed server; installed browser; operator confirms only the dedicated FIDO2 test key with an existing PIN is connected.",
+      "handoff_command": "node physical.mjs prepare; node physical.mjs enroll --test-key-only; node physical.mjs login --test-key-only",
+      "simulation_boundary": "Real key for physical mode. --virtual is a separate smoke test and is not hardware evidence."
+    }
+  ],
+  "evidence_policy": "This file defines acceptance, not execution status. Consult the executor report and its package manifest; native checks are separate from browser evidence."
+}

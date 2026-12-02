@@ -1,0 +1,29 @@
+{
+  "revision": "f160496331400abac4ce0a4bec87669632dbac2f",
+  "files": {
+    "VALIDATION.md": "0758e5d25c4968e2563c0786e6c350e546f6d9c45cb11431d733394b64b9c04d",
+    "LICENSE": "bcf8a408c1e07975835399bcafa455c2d173fcd86a2dc0c79dcb88bc2bda94bc",
+    "README.md": "12377f2d72220ca6ca57b97df2ec83527a658bda3650a40ca6c1224aeb686f8e",
+    "AGENTS.md": "32acbffc0a2079f7ed49a120f6e6bbcbc2b2b8f4d7177c5a529509b4b9b35417",
+    "ACCEPTANCE.md": "c1a0fc0ab71ef77b64bf14958a4b87c6fa95b087ad1e91aebd97bef4c75853ac",
+    "REQUIREMENTS.json": "b1158c05076753ddcc4a25d4fc7ed0c6030d6ee2f3624ac2900d6eca4efb3f10",
+    ".gitignore": "e10a906752c3fab0f7fb071c3e923a388eb6cd36970d651ef31d19abb398aa4e",
+    "package.json": "2965520eee3591c4b08e4f090b294c5cbed483426f4a601e032c414c657cdf61",
+    "package-lock.json": "3e0d1156919d65630204b288efed557a2c48182f731f4e4a664887da9fe38c56",
+    "setup.py": "d6b01526a0fa7ef2e3371ac1e52a2e56b23490b7b148d25ab4ee7f87b080a72c",
+    "test_setup.py": "48806d02cfffddad8c8ff85f8a033cfc8aae78b233590fba74e5e14aa13d044f",
+    "license.py": "ee2cccd5a6bd2784bcac70846f79a186e842c0fd36f0b323ae442a1512998840",
+    "runtime.mjs": "2d7d86097841ea71ec9cdfa386bcd4c4d9c3a1f5557e8e8f24ab4d34266e37c3",
+    "fixtures.mjs": "ac68d871b30e79c25ca6ff0ea6f962facd0c0f3dc7d61fec1f248d8051141570",
+    "fixture.py": "2b0b4a065b52d813f4087e6f4a307493c8f14dfd04a5d07f1c33e4db1e1a5964",
+    "client.mjs": "8ef5f9ba3c0ad5014554ba5996d88b46a88e2f27a74c9567379caf1fea3ff67a",
+    "webauthn.mjs": "a3bbaa9fc14d8d2f8a40cd8690b280b9e33ce146c9629163b1f1cdf2eb12a03a",
+    "multiple-enrollments.mjs": "bcbbdd3685aaa3c1b331d97ab18ec9262e83cc29a3e7d656defc3ea76d97ae10",
+    "browser.mjs": "0c18cd37d6fc84ef25a2f13f04800835b4bf30baf2ae3a3a0e9b78e3493d5efd",
+    "license-negative.mjs": "2426188032ec3e6e2a3603bed580cc691a74e7d00f71a1b9a5cb7c5a8022ab8b",
+    "physical.mjs": "dde44eccea55e342087cd76af9449cd7ebe5ff91e2200b3a3d2945f18b217b28",
+    "test_physical.mjs": "1eee632c332226a5559b9112bca843f9925d06891dce4680e70b46d5747e844c",
+    "test_physical_journey.mjs": "4c0df9c07c330b78abbc1bd04af279d2b1353e861252e613010ade5d0509671d",
+    "test_export.py": "30ecdf69a8c1563a68c391e7de6034c4a2fece95eeaf30660331c109a80488f4"
+  }
+}
