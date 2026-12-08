@@ -1,8 +1,8 @@
 # authentik BYO IdP plugin
 
-This reference shows how a FIDO Connector plugin enrolls a WebAuthn credential for
-an existing authentik user. Use it to understand the SDK boundary, authentication,
-enrollment correlation, and error handling.
+This reference plugin connects the FIDO Connector to authentik’s delegated WebAuthn
+enrollment API. It supports API tokens and OAuth client credentials for enrolling
+credentials on behalf of existing users.
 
 The implementation targets FIDO Connector SDK `2.1.2` (plugin contract version `3`)
 and the [authentik enrollment API at revision `90c6e2c`](https://github.com/goauthentik/authentik/blob/90c6e2caeba7c83d7c28987582e538748ce6d999/authentik/enterprise/stages/webauthn_enrollment/api.py).
@@ -33,9 +33,6 @@ verification. The connector owns orchestration and persistence. The plugin maps 
 SDK calls to authentik requests and uses the connector's JWE and secret services.
 Shipment and PIN handling remain with the connector and enrollment service.
 
-The API origin determines the WebAuthn RP ID and origin. Configure the address
-that corresponds to the domain where employees will sign in.
-
 ## Follow the code
 
 | Class | Responsibility |
@@ -56,7 +53,25 @@ On registration, it decrypts the result and posts a `response` object to that
 enrollment's `complete/` endpoint. authentik stores the enrollment attempt;
 the connector retains the context needed to complete it.
 
-## Configure authentication
+## Configure authentik
+
+### RP ID and origin
+
+Set `api-base-url` to authentik’s HTTPS address for the domain where employees
+will sign in. Begin and complete must reach authentik with the same host, port and
+scheme, including when requests pass through a reverse proxy.
+
+The YubiID enrollment service constructs `clientDataJSON.origin` as
+`https://<rp.id>`. For example, RP ID `auth.example.com` produces origin
+`https://auth.example.com`. If authentik expects a different scheme or port,
+configure the stage’s additional accepted origins explicitly or use a matching
+API address. `https://auth.example.com:8443` is a different origin.
+
+The plugin forwards client data unchanged. authentik validates the origin;
+service-generated client data does not prove a browser visited that domain.
+authentik accepts `crossOrigin` absent or false and rejects `topOrigin`.
+
+### Service account and permissions
 
 Create a non-superuser service account and an authentik WebAuthn stage. Grant the
 account these permissions, restricting object grants to the intended users/stages:
@@ -115,28 +130,12 @@ use the provider-secret mode that creates an account automatically. The connecto
 resolves secret references before constructing the plugin. Mixed authentication
 settings are rejected; OAuth failure does not fall back to an API token.
 
-## Retry behavior and limits
-
-- OAuth renewal is driven by token expiry. Tokens are cached per plugin instance;
-  concurrent requests share token acquisition. The renewal margin is five seconds,
-  capped at half the token lifetime. An issued access token can remain valid after its app password is revoked;
-  do not assume immediate invalidation. Reload the connector after changing secrets.
-- `http-timeout-seconds` defaults to 30 and bounds each API/token request. This is
-  configurable transport policy, independent of enrollment and token lifetimes.
-- Uncertain outcomes preserve the decryption key for retry. Refusals also retain it
-  because the connector retries failed registrations. Success deletes it. A crash
-  after deletion but before the connector persists success can prevent replay.
-  Key expiry remains the secret store's responsibility; align it with retry policy.
-- The plugin uses the RP returned by authentik. It logs a warning, rather than
-  rejecting enrollment, if the connector requested a different RP.
-- Registration mapping forwards the credential ID, `clientDataJSON` and
-  `attestationObject`. It does not forward `clientExtensionResults`.
-
 ## Build and load
 
 Install Java 25 and Maven, and obtain SDK `com.yubico:fido-connector-idp:2.1.2` through
 your authorized artifact channel. SDK and PF4J dependencies are provided by the
-connector at runtime and are not bundled in the plugin.
+connector at runtime and are not bundled in the plugin. Use a connector with
+contract 3 and its Jackson 3 dependencies; contract-2 connectors cannot load this build.
 
 1. Run `mvn package` from this directory.
 2. Place `target/fido-connector-authentik-native-plugin-0.0.1-plugin.jar` in the
@@ -147,7 +146,7 @@ connector at runtime and are not bundled in the plugin.
    and the configured IdP instance.
 
 HTTPS is required except for an explicit `allow-insecure-loopback: true` setting
-with `http://localhost` for local development. HTTP redirects are disabled.
+with `http://localhost` for local development.
 `eager-allowed` defaults to false; enable it only when the stage lifetime covers
 the expected time between requesting options and submitting the credential.
 
@@ -156,7 +155,7 @@ the expected time between requesting options and submitting the credential.
 The connector reports `checkConnectivity()` results through `GET /v2/status`.
 API-token mode calls authentik's `GET /api/v3/core/users/me/`. OAuth mode requests
 a fresh access token using the SDK's `OAuthConnectivityCheck`, without replacing
-the token cached for enrollment. The connector stops waiting after five seconds;
+the token cached for enrollment. The connector’s default connectivity timeout is five seconds;
 HTTP requests also use the configured `http-timeout-seconds` deadline.
 
 `ok` confirms that the authentication endpoint accepted the configured credentials.
@@ -164,5 +163,37 @@ It does not confirm enrollment permissions, stage policy or target-user eligibil
 `invalid_credentials` indicates authentication rejection; `unreachable` covers
 transport errors, unexpected HTTP responses and unusable response bodies.
 
-The plugin uses Jackson 3 from the provided SDK. Use a connector that implements
-contract 3; earlier contract-2 connectors cannot load this build.
+## Enrollment errors and recovery
+
+The plugin uses the connector’s correlation ID as authentik’s idempotency key.
+Known expired, cancelled, completed or conflicting `begin/` requests return SDK
+validation errors with authentik’s error code and detail. Reusing the same key
+cannot renew an expired attempt. A fresh real-time options request generates a
+new correlation ID; activation retries reuse the saved attempt. An expired
+challenge requires a new enrollment ceremony.
+
+For `enrollment_context_mismatch`, check that begin and complete reach the same
+authentik origin and RP through the proxy. The plugin returns an explicit
+completion failure and retains the response decryption key so corrected routing
+can recover an unexpired attempt. Connector 2.1.2 retries failed results and
+exceptions until its configured retry window closes.
+
+OAuth access tokens are cached per plugin instance and renewed before expiry.
+An issued token can remain valid after its app password is revoked. Reload the
+connector after changing secrets, and preserve the issuing service account when
+rotating credentials for pending enrollments.
+
+`http-timeout-seconds` defaults to 30 and limits each API or token request. It does
+not change enrollment or access-token lifetime. Java uses default HTTP protocol
+negotiation; redirects are disabled.
+
+## Reference limitations
+
+- The plugin retains the response decryption key after refused or uncertain
+  completion and deletes it after success. A crash between key deletion and the
+  connector persisting success can prevent replay. Configure secret retention to
+  cover the connector’s retry window.
+- The plugin uses the RP returned by authentik. If the connector requested a
+  different RP, the plugin logs a warning and continues.
+- Registration forwards the credential ID, `clientDataJSON` and
+  `attestationObject`. It does not forward `clientExtensionResults`.

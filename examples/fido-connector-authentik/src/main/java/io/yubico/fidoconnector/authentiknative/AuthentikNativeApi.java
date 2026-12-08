@@ -21,11 +21,21 @@ import tools.jackson.databind.ObjectMapper;
  */
 final class AuthentikNativeApi {
 
-  // These current API outcomes require a new enrollment or represent a consumed credential.
-  // Unknown codes, visibility loss and routing errors retain the response key for recovery.
-  private static final java.util.Set<String> TERMINAL_CODES = java.util.Set.of(
+  // Explicit IdP refusals, not an instruction to stop the connector retry scheduler.
+  private static final java.util.Set<String> COMPLETION_REJECTIONS = java.util.Set.of(
       "credential_invalid", "credential_exists", "credential_revoked", "enrollment_expired",
-      "enrollment_cancelled", "enrollment_completed", "enrollment_policy_unavailable");
+      "enrollment_cancelled", "enrollment_completed", "enrollment_policy_unavailable",
+      "enrollment_context_mismatch");
+
+  private static final java.util.Set<String> BEGIN_REJECTIONS = java.util.Set.of(
+      "enrollment_expired", "enrollment_cancelled", "enrollment_completed",
+      "idempotency_conflict");
+
+  static final class BeginRejected extends RuntimeException {
+    BeginRejected(String code, String detail) {
+      super("authentik rejected enrollment (" + code + "): " + detail);
+    }
+  }
 
   /** Target user as returned by {@code GET /api/v3/core/users/?username=}. */
   record User(long pk, boolean active) {}
@@ -83,6 +93,13 @@ final class AuthentikNativeApi {
             .put("stage", configuration.stageId())
             .put("idempotency_key", idempotencyKey);
     var response = send(post(configuration.beginUri(), body), "begin");
+    if (response.statusCode() == 400) {
+      var error = parse(response);
+      var code = error.path("code").asText();
+      if (BEGIN_REJECTIONS.contains(code)) {
+        throw new BeginRejected(code, error.path("detail").asText());
+      }
+    }
     if (response.statusCode() != 201) {
       throw unexpected("begin for user " + userPk, response);
     }
@@ -101,7 +118,7 @@ final class AuthentikNativeApi {
 
   /**
    * Submits the attestation. Empty on success; a {@link Rejection} when authentik refused the
-   * credential with a known terminal code. Anything else is an
+   * credential with a known refusal code. Connector retry policy remains external. Anything else is an
    * uncertain outcome and is thrown.
    */
   Optional<Rejection> complete(String enrollmentId, JsonNode body) {
@@ -110,7 +127,7 @@ final class AuthentikNativeApi {
       case 200 -> Optional.empty();
       case 400 -> {
         var json = parse(response);
-        if (!json.path("code").isTextual() || !TERMINAL_CODES.contains(json.path("code").asText())) {
+        if (!json.path("code").isTextual() || !COMPLETION_REJECTIONS.contains(json.path("code").asText())) {
           throw unexpected("complete for enrollment " + enrollmentId, response);
         }
         yield Optional.of(new Rejection(json.path("code").asText(), json.path("detail").asText()));

@@ -100,7 +100,13 @@ public final class AuthentikNativeService implements IdPService {
             });
 
     // The credential id is unique per request, so a connector retry replays the same enrollment.
-    var begun = api.begin(user.orElseThrow().pk(), enrollment.credentialId());
+    final AuthentikNativeApi.Enrollment begun;
+    try {
+      begun = api.begin(user.orElseThrow().pk(), enrollment.credentialId());
+    } catch (AuthentikNativeApi.BeginRejected rejection) {
+      throw new IdPValidationException(List.of(
+          new CredentialViolation(enrollment.credentialId(), rejection.getMessage())));
+    }
     enrollment
         .relyingPartyId()
         .filter(requested -> !requested.equals(begun.rpId()))

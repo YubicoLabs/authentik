@@ -48,11 +48,8 @@ public final class AuthentikNativeServiceFactory implements IdPServiceFactory {
 
   /** No-arg constructor — required by the PF4J extension factory. */
   public AuthentikNativeServiceFactory() {
-    // HTTP/1.1: the default HTTP/2 upgrade (h2c) on plaintext URLs truncated request bodies at
-    // authentik's front server.
     this(
         HttpClient.newBuilder()
-            .version(HttpClient.Version.HTTP_1_1)
             .followRedirects(HttpClient.Redirect.NEVER)
             .build(),
         new ObjectMapper(),
